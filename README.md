@@ -79,7 +79,7 @@ Add the GitHub user **`protonjhow`** with write access, so we can see your branc
 your pull request.
 
 ```bash
-gh repo add-collaborator <your-handle>/nre-assessment protonjhow --permission write
+gh api --method PUT repos/<your-handle>/nre-assessment/collaborators/protonjhow -f permission=write
 ```
 
 Or through the web UI: **Settings → Collaborators → Add people →** `protonjhow` **→ Write**.
