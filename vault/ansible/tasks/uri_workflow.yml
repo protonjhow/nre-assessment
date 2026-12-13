@@ -1,0 +1,48 @@
+- name: "Push secret into Vault via HTTP API"
+  ansible.builtin.uri:
+    url: '{{ ansible_hashi_vault_addr }}/v1/{{ ansible_hashi_vault_engine_mount_point }}/data/mycomplicatedsecret'
+    method: POST
+    body_format: json
+    body: 
+      data: 
+        wireguard:
+          keys:
+            privkey: "privkey1"
+            pubkey: "pubkey2"
+          ip: 
+            outer: "100.64.0.0/30"
+            inner: "100.64.255.0/31"
+      options: {}
+    headers:
+      X-Vault-Request: 'true'
+      X-Vault-Token: "{{ ansible_hashi_vault_token }}"
+      Content-Type: application/json
+  register: uri_put_result
+
+- name: "show us what happened"
+  debug:
+    msg: "{{ uri_put_result }}"
+
+- name: "fetch secret from vault"
+  ansible.builtin.uri:
+    url: '{{ ansible_hashi_vault_addr }}/v1/{{ ansible_hashi_vault_engine_mount_point }}/data/mycomplicatedsecret'
+    method: GET
+    return_content: yes
+    headers:
+      X-Vault-Request: 'true'
+      X-Vault-Token: "{{ ansible_hashi_vault_token }}"
+      Content-Type: application/json
+  register: uri_get_result
+
+- name: "show us what happened"
+  debug:
+    msg: "{{ uri_get_result }}"
+
+
+- name: assign the response to a fact (var)
+  set_fact:
+    mysecret: "{{ uri_get_result.json.data.data }}"
+
+- name: show the simple data
+  debug:
+    msg: "{{ mysecret }}"

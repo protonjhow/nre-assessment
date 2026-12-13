@@ -1,0 +1,9 @@
+---
+- name: Run URI Tasks
+  hosts: all
+  gather_facts: no
+  connection: local
+  tasks: 
+    - name: include the uri_workflow tasks
+      ansible.builtin.include_tasks: 
+        file: tasks/uri_workflow.yml

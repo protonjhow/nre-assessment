@@ -1,6 +1,9 @@
 clab-st
 *.key
 *.log
+.DS_Store
+vault/file/
+vault/logs/
 .*.clab.y*ml.bak
 configs/syslog/log/**
 configs/syslog/syslog-ng.ctl

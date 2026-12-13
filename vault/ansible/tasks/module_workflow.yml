@@ -1,0 +1,7 @@
+- name: "fetch secret from vault with the module"
+  ansible.builtin.set_fact:
+    module_get_result: "{{ lookup('community.hashi_vault.hashi_vault', 'secret/data/mycomplicatedsecret') }}"
+
+- name: "show us what happened"
+  debug:
+    msg: "{{ module_get_result }}"

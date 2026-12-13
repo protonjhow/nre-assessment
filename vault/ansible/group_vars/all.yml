@@ -1,0 +1,8 @@
+---
+# vault settings
+ansible_hashi_vault_addr: http://localhost:8200
+ansible_hashi_vault_auth_method: token
+ansible_hashi_vault_engine_mount_point: secret
+# update this to the initial root token if you are using docker
+ansible_hashi_vault_token: root 
+ansible_hashi_vault_token_validate: true

@@ -1,0 +1,17 @@
+version: '3.3'
+services:
+  vault:
+    image: hashicorp/vault
+    container_name: vault
+    environment:
+      VAULT_TOKEN: "root"
+    ports:
+      - "8200:8200"
+    restart: always
+    volumes:
+      - ./logs:/vault/logs/:rw
+      - ./config:/vault/config/:rw
+      - ./file:/vault/file/:rw
+    cap_add:
+      - IPC_LOCK
+    entrypoint: vault server -config /vault/config/config.hcl

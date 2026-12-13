@@ -1,0 +1,9 @@
+---
+- name: Run Module Tasks
+  hosts: all
+  gather_facts: no
+  connection: local
+  tasks: 
+    - name: include the module_workflow tasks
+      ansible.builtin.include_tasks: 
+        file: tasks/module_workflow.yml
