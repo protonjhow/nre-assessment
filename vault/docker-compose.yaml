@@ -4,14 +4,18 @@ services:
     image: hashicorp/vault
     container_name: vault
     environment:
-      VAULT_TOKEN: "root"
+      VAULT_ADDR: https://vault.problemofnetwork.com:8200
+      VAULT_CACERT: /vault/certs/ca.crt
+    extra_hosts:
+      - "vault.problemofnetwork.com:127.0.0.1"
     ports:
       - "8200:8200"
     restart: always
     volumes:
-      - ./logs:/vault/logs/:rw
       - ./config:/vault/config/:rw
+      - ./certs:/vault/certs:ro
       - ./file:/vault/file/:rw
+      - ./logs:/vault/logs/:rw
     cap_add:
       - IPC_LOCK
     entrypoint: vault server -config /vault/config/config.hcl

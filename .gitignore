@@ -4,6 +4,9 @@ clab-st
 .DS_Store
 vault/file/
 vault/logs/
+vault/certs/
+*.crt
+*.csr
 .*.clab.y*ml.bak
 configs/syslog/log/**
 configs/syslog/syslog-ng.ctl
@@ -12,3 +15,7 @@ configs/syslog/syslog-ng.pid
 
 # interviewer-only assessment material - must never reach a candidate fork
 assessment/interviewer/
+# candidate-run working dirs that materialize in the repo during a session
+assessment/scenario4/
+# legacy interviewer archives
+assessment/interviewer.tar.gz

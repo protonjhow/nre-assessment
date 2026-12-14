@@ -688,3 +688,72 @@ baseline:
 	for c in $(CLIENTS); do
 	  printf '  %-10s %s\n' "$$c" "$$(docker exec $$c sh -c 'ip -br addr show eth1' 2>/dev/null | tr -s ' ')"
 	done
+
+# =============================================================================
+# vault instance lifecycle (scenario 4)
+# =============================================================================
+# The vault/ directory runs a single-node Vault for the scenario. TLS follows
+# the problemofnetwork.com "Securing your Vault instance with TLS" post: an
+# OFFLINE certstrap Infra CA (kept out of the repo, on the interviewer machine
+# in ~/pon-infra-ca) signs the server cert; the host trusts the CA; Vault's own
+# PKI engine is reserved for device certificates and never issues for itself.
+.PHONY: vault-ca vault-tls-deploy vault-up vault-unseal vault-status vault-trust
+
+VAULT_HOST ?= jhow@192.168.99.247
+VAULT_DIR  ?= ~/git/nre-assessment/vault
+CA_CN      ?= Problem Of Network Infra CA
+VAULT_FQDN ?= vault.problemofnetwork.com
+CA_DEPOT   ?= $(HOME)/pon-infra-ca
+
+vault-ca:
+	@$(HELPERS)
+	hdr "creating offline Infra CA + Vault server cert with certstrap"
+	command -v certstrap >/dev/null 2>&1 || fail "certstrap not found - go install github.com/square/certstrap@latest"
+	mkdir -p $(CA_DEPOT)
+	cd $(CA_DEPOT) && certstrap init --common-name "$(CA_CN)" --expires "10 years" --passphrase ""
+	cd $(CA_DEPOT) && certstrap request-cert --common-name $(VAULT_FQDN) --domain $(VAULT_FQDN) --passphrase ""
+	cd $(CA_DEPOT) && certstrap sign $(VAULT_FQDN) --CA "$(CA_CN)" --expires "1 year" --passphrase ""
+	cd $(CA_DEPOT) && openssl verify -CAfile out/$(CA_CN).crt out/$(VAULT_FQDN).crt >/dev/null \
+	  && pass "server cert verifies against $(CA_CN)" \
+	  || fail "chain verification failed"
+	note "CA depot: $(CA_DEPOT)/out - the CA key NEVER leaves this machine"
+
+vault-tls-deploy:
+	@$(HELPERS)
+	hdr "shipping certs to $(VAULT_HOST) and trusting the CA there"
+	[ -f $(CA_DEPOT)/out/$(VAULT_FQDN).crt ] || { fail "no certs in $(CA_DEPOT)/out - run make vault-ca"; exit 1; }
+	scp -q $(CA_DEPOT)/out/$(VAULT_FQDN).crt  $(VAULT_HOST):$(VAULT_DIR)/certs/server.crt
+	scp -q $(CA_DEPOT)/out/$(VAULT_FQDN).key  $(VAULT_HOST):$(VAULT_DIR)/certs/server.key
+	scp -q "$(CA_DEPOT)/out/$(CA_CN).crt"     $(VAULT_HOST):$(VAULT_DIR)/certs/ca.crt
+	ssh $(VAULT_HOST) "sudo chown 100:100 $(VAULT_DIR)/certs/server.key && sudo chmod 400 $(VAULT_DIR)/certs/server.key"
+	ssh $(VAULT_HOST) "sudo cp $(VAULT_DIR)/certs/ca.crt /usr/local/share/ca-certificates/pon-infra-ca.crt && sudo update-ca-certificates"
+	ssh $(VAULT_HOST) "cd $(VAULT_DIR) && sudo docker compose up -d --force-recreate"
+	ssh $(VAULT_HOST) "curl -sS https://$(VAULT_FQDN):8200/v1/sys/health >/dev/null && pass 'TLS handshake with full chain validation OK' || { fail 'handshake failed - is the host CA trust updated?'; exit 1; }"
+	note "vault is sealed after recreate - run: make vault-unseal VAULT_ADDR_FILE=<init json>"
+
+vault-up:
+	@$(HELPERS)
+	hdr "starting the vault instance on $(VAULT_HOST)"
+	ssh $(VAULT_HOST) "cd $(VAULT_DIR) && sudo docker compose up -d"
+	ssh $(VAULT_HOST) "curl -s https://$(VAULT_FQDN):8200/v1/sys/health | jq -c '{initialized, sealed, version}'"
+
+vault-unseal:
+	@$(HELPERS)
+	hdr "unsealing vault (reads unseal key from /tmp/vault-init.json on the host)"
+	ssh $(VAULT_HOST) 'export VAULT_ADDR=https://$(VAULT_FQDN):8200; \
+	  KEY=$$(jq -r ".unseal_keys_b64[0]" /tmp/vault-init.json); \
+	  [ "$$KEY" != "null" ] || { echo "no /tmp/vault-init.json on $(VAULT_HOST)"; exit 1; }; \
+	  vault operator unseal "$$KEY" 2>&1 | grep -E "Sealed"'
+
+vault-status:
+	@$(HELPERS)
+	hdr "vault status over fully-validated TLS"
+	ssh $(VAULT_HOST) 'export VAULT_ADDR=https://$(VAULT_FQDN):8200; vault status; \
+	  openssl s_client -brief -connect $(VAULT_FQDN):8200 </dev/null 2>&1 | grep -E "Verification|Peer certificate"'
+
+vault-trust:
+	@$(HELPERS)
+	hdr "trusting the Infra CA on THIS mac (for the vault UI in a browser)"
+	[ -f "$(CA_DEPOT)/out/$(CA_CN).crt" ] || { fail "no CA cert at $(CA_DEPOT)/out/$(CA_CN).crt"; exit 1; }
+	sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$(CA_DEPOT)/out/$(CA_CN).crt"
+	pass "$(CA_CN) trusted in the macOS System keychain"
