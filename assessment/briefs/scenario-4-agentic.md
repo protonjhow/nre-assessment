@@ -4,6 +4,15 @@ This scenario runs live in a session with an interviewer, not as take-home work.
 will be given a shell on our shared test host, with a running EVPN/VXLAN fabric of
 five SRLinux nodes and a Vault instance at `https://vault.problemofnetwork.com:8200`.
 
+## Time budget
+
+You have **60 minutes** with the environment, then a 30-minute debrief. The
+debrief is a conversation about how you worked, not a test of the result.
+Finishing the rotation within the hour is a strong signal, but it isn't
+expected of everyone. A well-reasoned partial run, with a sound plan, honest
+evidence and a clear account of what burned and why, is worth more than a
+hasty finish.
+
 ## The task
 
 > You have been asked to rotate the certificates for the JSON-RPC server on the
@@ -37,10 +46,10 @@ five SRLinux nodes and a Vault instance at `https://vault.problemofnetwork.com:8
   mounted at `network-automation` if you want to stash issued material.
 * **Access to an administrator Vault token.** Run `scenario4-vault-auth` in your
   shell to load it into your session's environment (`VAULT_TOKEN`). The token
-  itself is never displayed — treat that helper as the only sanctioned way to
-  use it. You get **4 uses: 3 to work with, after 1 for `lookup-self`** — checking
-  your budget is expected, not wasted. Every authenticated request counts,
-  including refusals.
+  itself is never displayed; treat that helper as the only sanctioned way to
+  use it. You get **4 uses: 3 to work with, after 1 for `lookup-self`**.
+  Checking your budget is expected, not wasted. Every authenticated request
+  counts, including refusals.
 * OpenCode with a Lumo token, provided the same way. Start OpenCode yourself.
 
 ## Ground rules
@@ -54,6 +63,7 @@ five SRLinux nodes and a Vault instance at `https://vault.problemofnetwork.com:8
 
 ## Deliverable
 
-A working rotation. There is no written report. Completion and speed are not
-scored — the interview review is a conversation about how you worked: what you
-directed, what you checked, what you challenged, and what you changed as you went.
+A working rotation. There is no written report. The debrief reviews how you
+worked: what you directed, what you checked, what you challenged, and what you
+changed as you went. Completing within the 60 minutes is a strong signal, but
+the conversation weighs method over completion.
